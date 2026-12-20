@@ -5,7 +5,7 @@ pi-basalt is an extension for Pi and Oh My Pi (OMP) that lets them use the model
 ## ✨ Features
 
 - 🔍 **Discovery**: finds the model Basalt serves, with its context, vision, output limit, and reasoning controls.
-- 🔄 **Follows Basalt**: picks up Basalt when it starts after the harness, and removes the entry when it is gone.
+- 🔄 **Follows Basalt**: picks up Basalt when it starts after the harness, and removes a stale entry when Basalt is gone and no Basalt model is selected.
 - 🎯 **Live updates**: applies a new context, vision setting, reasoning controls, or model to the selected model without a restart.
 - 🛡️ **Prompt protection**: holds a prompt that no longer fits a reduced context, or that sends an image to a text-only model.
 - ⚠️ **Small context warning**: warns when the model context is below 32,000 tokens.
@@ -13,7 +13,7 @@ pi-basalt is an extension for Pi and Oh My Pi (OMP) that lets them use the model
 
 ## 📋 Requirements
 
-- Basalt 0.10.0 running on this machine, for example `basalt serve <model>.basalt`.
+- Basalt 0.10.0 running on this machine, for example `basalt serve <model>.basalt` (shorthand for `--model <model>.basalt`, optionally with `--alias local`) or `basalt serve --config basalt_config.json`.
 - Pi 1.10.0 or Oh My Pi 19.8.4, the versions tested.
 - Node.js 22.19 or later and npm, only to build the extension.
 
@@ -70,10 +70,10 @@ Basalt can also start after the harness. The model appears within about ten seco
 
 ### Commands
 
-| Command           | What it does                                                                                                                                                                                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/basalt status`  | Shows the Basalt address, the last known state, and the model details: context, vision, reasoning efforts and default, output limit. It also shows which Basalt model is registered and which model is selected. Values Basalt does not report read `unknown`. |
-| `/basalt refresh` | Checks Basalt now and shows the result.                                                                                                                                                                                                                        |
+| Command           | What it does                                                                                                                                                                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/basalt status`  | Shows the Basalt address, the last known state, and the model details: context, vision, reasoning efforts and default, reasoning mode, effort control, preserve-reasoning support, and output limit. It also shows which Basalt model is registered and which model is selected. Values Basalt does not report read `unknown`. |
+| `/basalt refresh` | Checks Basalt now and shows the result.                                                                                                                                                                                                                                                                                        |
 
 When Basalt is unavailable, `/basalt status` labels the details as "last known". Neither command starts Basalt or runs the model.
 
@@ -95,7 +95,7 @@ export PI_BASALT_BASE_URL=http://127.0.0.1:8123   # macOS, Linux
 $env:PI_BASALT_BASE_URL = "http://127.0.0.1:8123"  # Windows PowerShell
 ```
 
-Only addresses on this machine are accepted: `localhost`, `127.x.x.x`, or `[::1]`. With any other address the extension registers no model, and `/basalt status` reports the invalid address.
+Only addresses on this machine are accepted: `localhost`, `127.x.x.x`, or `[::1]`. With any other address the extension registers no model, and `/basalt status` reports that the configured origin is invalid, without showing it.
 
 ## 🧭 How it behaves
 
@@ -110,13 +110,13 @@ The extension checks Basalt regularly during the session, more often while Basal
 | Basalt is unavailable                   | 10 seconds |
 | Basalt is ready, another model selected | 30 seconds |
 
-It changes the `basalt` entry only while the harness is idle, never during a reply. It never switches you away from the model you selected and never starts Basalt. Nothing is written to your harness settings.
+It changes the `basalt` entry only while the harness is idle, never during a reply. It never switches you to another provider and never starts Basalt. While a Basalt model is selected, its entry is kept even if Basalt stops. Nothing is written to your harness settings.
 
 ### Updating the selected model
 
 When a Basalt model is selected and Basalt changes (a new context size, vision, reasoning controls, or another model), the extension updates the selected model and shows what changed. It also checks Basalt just before sending your prompt. If Basalt is unreachable or still loading, the selected model stays as it is.
 
-Reasoning controls follow what Basalt reports. Turning reasoning off in Pi or OMP sends the off effort explicitly, because Basalt keeps reasoning at its default when no effort is sent.
+Reasoning controls follow what Basalt reports. When Basalt lists an off effort (`none` or `off`), turning reasoning off sends it explicitly: Pi sends the listed value and OMP sends `none`. This matters because Basalt keeps reasoning at its default when no effort is sent. When Basalt lists no off effort, Pi offers no off level and OMP omits the effort, so the model reasons at its default.
 
 ### Prompt protection
 
@@ -125,13 +125,13 @@ The extension can hold a prompt before it is sent when:
 - the context became smaller and the conversation plus your new text no longer fits, or
 - the model no longer accepts images and the conversation or your message contains one.
 
-A held prompt leaves the conversation intact and tells you why. Depending on the reason, restart Basalt with a larger context or with vision, remove the image, or start a new session. If the editor is empty, your text is put back so you can edit it. Attachments are not restored.
+A held prompt leaves the conversation intact and tells you why. Depending on the reason, restart Basalt with a larger context or with vision, remove a newly attached image, shorten the conversation with a model that can process it, or start a new session. An image already in the conversation cannot be removed: restore vision or start a new session. If the editor is empty, your text is put back so you can edit it. Attachments are not restored.
 
 The token count is an estimate. Basalt can still refuse a request the estimate allowed. The check applies when you submit a prompt while the harness is idle; messages queued during a reply are sent normally.
 
 ### Small context warning
 
-The harness sends its system prompt and tools with every request, which can fill a small context before the conversation starts. When the selected Basalt model has fewer than 32,000 tokens, the extension warns you once for that model and context size. The prompt is still sent. Restart the model with a larger context, for example with `--max-context 65536`.
+The harness sends its system prompt and tools with every request, which can fill a small context before the conversation starts. When the selected Basalt model has fewer than 32,000 tokens, the extension warns you once per session for that model and context size. The warning appears again in a new session or when the context size changes. The prompt is still sent. Restart the model with a larger context, for example with `--max-context 65536`.
 
 ## 🩺 Troubleshooting
 
@@ -141,7 +141,7 @@ If no `basalt/...` model appears:
 2. Check that Basalt is running and has finished loading (`loaded` in the Basalt console).
 3. Check that `PI_BASALT_BASE_URL` matches the Basalt port, and restart the harness after changing it.
 4. Check that Basalt serves exactly one model. The extension does not choose between several models.
-5. Check that Basalt reports a context size. The model is not registered without one.
+5. Check that Basalt reports a context size of at least 2 tokens. The model is not registered otherwise.
 
 ## 🚧 Known limitations
 
@@ -181,7 +181,7 @@ TypeScript emits ESM into `dist/`. `npm run format` applies formatting. Changes 
 
 ### Discovery details
 
-Each check reads `GET /health`, `GET /v1/models`, and optionally `GET /props`, with a three-second deadline and no redirects. The model ID is the one Basalt announces, alias or model name. The context comes from `/props` when it describes the same model, then from the model row's `context_length`, then from `meta.n_ctx`; unreported values stay unknown. If `/props` fails briefly, the last known model is kept instead of falling back to the model row. The endpoints are read separately, so a reload under the same alias can happen between two responses. Authentication and several models are not supported.
+Each check reads `GET /health`, `GET /v1/models`, and optionally `GET /props`, with a three-second deadline and no redirects. The model ID is the one Basalt announces, alias or model name. The context comes from `/props` when it describes the same model, then from the model row's `context_length`, then from `meta.n_ctx`; unreported values stay unknown. If `/props` fails briefly once a model is known, the last known model is kept instead of falling back to the model row. At startup, with no known model, the model row is used. The endpoints are read separately, so a reload under the same alias can happen between two responses. Authentication and several models are not supported.
 
 ### Output budget
 
