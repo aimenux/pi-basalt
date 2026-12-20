@@ -1,0 +1,3 @@
+# Design
+
+Use the public registerCommand API in Pi and OMP. Dispatch exactly status and refresh from one handler and use the host notification interface, with stderr when the interface is unavailable. Render a snapshot of the monitor with the served model and available capability metadata labelled according to freshness. Report invalid origin configuration without printing the rejected value. Use the existing check operation for refresh so concurrent checks coalesce and the same catalogue, selection, and cancellation rules apply. Test with deterministic harness doubles and execute the commands through both installed package loaders against a loopback fixture.
