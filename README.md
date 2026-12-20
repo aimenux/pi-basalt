@@ -1,19 +1,159 @@
 # 🪨 pi-basalt
 
-pi-basalt is an extension that connects Pi and Oh My Pi (OMP) to the model served by a local Basalt, however it was launched. It discovers one ready model at startup and keeps watching Basalt for the rest of the session.
+pi-basalt is an extension for Pi and Oh My Pi (OMP) that lets them use the model served by a local Basalt server. It finds the model when the harness starts, adds it under the `basalt` provider, and keeps it up to date while you work.
 
 ## ✨ Features
 
-- 🔍 **Discovery**: finds the single model Basalt serves, with its context, vision, output limit, and reasoning controls.
-- 🔄 **Lifecycle monitoring**: picks up Basalt when it starts after the harness, and withdraws a stale entry when it stops.
-- 🎯 **Selected model sync**: applies a changed context, vision, output budget, reasoning controls, or model ID without a restart.
-- 🛡️ **Session protection**: holds a prompt that cannot fit a reduced context or that sends an image to a text-only model.
-- ⚠️ **Small context warning**: warns when the served context is below 32,000 tokens.
+- 🔍 **Discovery**: finds the model Basalt serves, with its context, vision, output limit, and reasoning controls.
+- 🔄 **Follows Basalt**: picks up Basalt when it starts after the harness, and removes the entry when it is gone.
+- 🎯 **Live updates**: applies a new context, vision setting, reasoning controls, or model to the selected model without a restart.
+- 🛡️ **Prompt protection**: holds a prompt that no longer fits a reduced context, or that sends an image to a text-only model.
+- ⚠️ **Small context warning**: warns when the model context is below 32,000 tokens.
 - 🧰 **Commands**: `/basalt status` and `/basalt refresh`.
+
+## 📋 Requirements
+
+- Basalt 0.10.0 running on this machine, for example `basalt serve <model>.basalt`.
+- Pi 1.10.0 or Oh My Pi 19.8.4, the versions tested.
+- Node.js 22.19 or later and npm, only to build the extension.
+
+## 🚀 Installation
+
+pi-basalt is not published to a registry yet. Build it from source:
+
+```sh
+git clone https://github.com/aimenux/pi-basalt.git
+cd pi-basalt
+npm ci
+npm run package
+```
+
+On Windows, `.\scripts\publish-windows.ps1` runs the same two npm commands.
+
+The build writes the extension to `artifacts/package`. Then install it in your harness:
+
+**Pi**
+
+```sh
+pi install ./artifacts/package
+```
+
+**Oh My Pi**
+
+```sh
+omp plugin link ./artifacts/package
+```
+
+The harness loads the extension from this folder. Keep the cloned repository where it is: moving or deleting it disables the extension.
+
+## ▶️ Usage
+
+1. Start Basalt.
+2. Open Pi or OMP.
+3. Select the model under the `basalt` provider. Its name is the ID Basalt announces: a server with the alias `local` appears as `basalt/local`.
+4. Run `/basalt status` to check the connection.
+
+Basalt can also start after the harness. The model appears within about ten seconds once Basalt has finished loading.
+
+### Commands
+
+| Command           | What it does                                                                                                                                                                                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/basalt status`  | Shows the Basalt address, the last known state, and the model details: context, vision, reasoning efforts and default, output limit. It also shows which Basalt model is registered and which model is selected. Values Basalt does not report read `unknown`. |
+| `/basalt refresh` | Checks Basalt now and shows the result.                                                                                                                                                                                                                        |
+
+When Basalt is unavailable, `/basalt status` labels the details as "last known". Neither command starts Basalt or runs the model.
+
+## ⚙️ Configuration
+
+The extension has one setting, read when the harness starts:
+
+| Variable             | Default                 | Purpose                                                                                   |
+| -------------------- | ----------------------- | ----------------------------------------------------------------------------------------- |
+| `PI_BASALT_BASE_URL` | `http://127.0.0.1:8080` | Address of the Basalt server. Use the origin only, without `/v1`, a path, or credentials. |
+
+For example, to use port 8123:
+
+```sh
+export PI_BASALT_BASE_URL=http://127.0.0.1:8123   # macOS, Linux
+```
+
+```powershell
+$env:PI_BASALT_BASE_URL = "http://127.0.0.1:8123"  # Windows PowerShell
+```
+
+Only addresses on this machine are accepted: `localhost`, `127.x.x.x`, or `[::1]`. With any other address the extension registers no model, and `/basalt status` reports the invalid address.
+
+## 🧭 How it behaves
+
+### Following Basalt
+
+The extension checks Basalt regularly during the session, more often while Basalt is loading or selected:
+
+| Situation                               | Next check |
+| --------------------------------------- | ---------- |
+| Basalt is loading                       | 2 seconds  |
+| A Basalt model is selected              | 3 seconds  |
+| Basalt is unavailable                   | 10 seconds |
+| Basalt is ready, another model selected | 30 seconds |
+
+It changes the `basalt` entry only while the harness is idle, never during a reply. It never switches you away from the model you selected and never starts Basalt. Nothing is written to your harness settings.
+
+### Updating the selected model
+
+When a Basalt model is selected and Basalt changes (a new context size, vision, reasoning controls, or another model), the extension updates the selected model and shows what changed. It also checks Basalt just before sending your prompt. If Basalt is unreachable or still loading, the selected model stays as it is.
+
+Reasoning controls follow what Basalt reports. Turning reasoning off in Pi or OMP sends the off effort explicitly, because Basalt keeps reasoning at its default when no effort is sent.
+
+### Prompt protection
+
+The extension can hold a prompt before it is sent when:
+
+- the context became smaller and the conversation plus your new text no longer fits, or
+- the model no longer accepts images and the conversation or your message contains one.
+
+A held prompt leaves the conversation intact and tells you why. Depending on the reason, restart Basalt with a larger context or with vision, remove the image, or start a new session. If the editor is empty, your text is put back so you can edit it. Attachments are not restored.
+
+The token count is an estimate. Basalt can still refuse a request the estimate allowed. The check applies when you submit a prompt while the harness is idle; messages queued during a reply are sent normally.
+
+### Small context warning
+
+The harness sends its system prompt and tools with every request, which can fill a small context before the conversation starts. When the selected Basalt model has fewer than 32,000 tokens, the extension warns you once for that model and context size. The prompt is still sent. Restart the model with a larger context, for example with `--max-context 65536`.
+
+## 🩺 Troubleshooting
+
+If no `basalt/...` model appears:
+
+1. Run `/basalt status` and read the `Discovery` line.
+2. Check that Basalt is running and has finished loading (`loaded` in the Basalt console).
+3. Check that `PI_BASALT_BASE_URL` matches the Basalt port, and restart the harness after changing it.
+4. Check that Basalt serves exactly one model. The extension does not choose between several models.
+5. Check that Basalt reports a context size. The model is not registered without one.
+
+## 🚧 Known limitations
+
+- OMP's own prompt was about 15,500 tokens in testing, so it needs a larger context than that.
+- OMP print mode does not pass prompts to extensions, so only the check at startup applies there.
+- OMP started with `--no-tools` does not load the extension.
+- OMP reports no model selection to extensions, so after selecting Basalt in OMP the faster checks can take up to 30 seconds to start, or start at the next prompt.
+- A change made in Basalt during a check can be picked up only at the next check.
+- After `/reload` in Pi while Basalt is unavailable, the previous entry can stay until Basalt is ready again.
+
+## 🔄 Update and uninstall
+
+To update, pull the latest code, run `npm ci` and `npm run package` again, then restart the harness (or run `/reload` in Pi).
+
+To uninstall:
+
+```sh
+pi list                           # Pi: shows the installed path
+pi remove <path shown by pi list>
+omp plugin uninstall pi-basalt    # Oh My Pi
+```
 
 ## 🛠️ Development
 
-Use Node.js 22.19 or later on a supported Node release line and npm. The Windows and Linux CI jobs both use Node.js 22.19.
+Use Node.js 22.19 or later on a supported release line. The Windows and Linux CI jobs use Node.js 22.19.
 
 ```sh
 npm ci
@@ -24,84 +164,20 @@ npm run lint
 npm run format:check
 ```
 
-TypeScript emits ESM into `dist/`. The discovery tests use fixtures and a loopback HTTP server. Use `npm run format` to apply formatting.
+TypeScript emits ESM into `dist/`. `npm run format` applies formatting. Changes follow OpenSpec.
 
-Development changes follow OpenSpec. The project is licensed under MIT.
+### Discovery details
 
-## 🔍 Model discovery
+Each check reads `GET /health`, `GET /v1/models`, and optionally `GET /props`, with a three-second deadline and no redirects. The model ID is the one Basalt announces, alias or model name. The context comes from `/props` when it describes the same model, then from the model row's `context_length`, then from `meta.n_ctx`; unreported values stay unknown. If `/props` fails briefly, the last known model is kept instead of falling back to the model row. The endpoints are read separately, so a reload under the same alias can happen between two responses. Authentication and several models are not supported.
 
-`discoverBasaltModel()` returns one observation of a single model served by Basalt 0.10.0. It uses `GET /health`, `GET /v1/models`, and optionally `GET /props`. The default origin is `http://127.0.0.1:8080`. The client accepts an explicit loopback origin, an abort signal, and a deadline in milliseconds. It uses a three-second deadline by default and rejects redirects.
+### Output budget
 
-A ready observation preserves the model ID announced by Basalt, whether it is an alias or the model name. The effective context comes from matching properties, then the model row's `context_length`, then `meta.n_ctx`. An unreported context or output limit stays unknown. The reported input modalities come from the model row. Use the separate vision field for effective image support because matching runtime properties take precedence. Reasoning effort names and their advertised default are preserved.
+Registration needs a context of at least two tokens. When Basalt reports an output limit, the registered budget stays below the context size. Otherwise it is a quarter of the context, from 1 to 4,096 tokens. This budget is local and does not describe the server's maximum output.
 
-Other outcomes distinguish startup or loading, unloaded or sleeping models, a reported model failure, ambiguous model lists, identity mismatches, and transport or response errors. Authentication and multi-model selection are outside this client. The endpoints are read separately, so a reload under an unchanged alias can occur between responses.
+### Smoke test with both harnesses
 
-## 📦 Use a local build
+After `npm run package`, run `node scripts/smoke-provider.mjs <tarball> <pi-cli.js> <omp-executable>` with the paths to the installed harnesses. It loads the package in both harnesses with temporary profiles and exercises the Chat Completions route against a fixture.
 
-Start Basalt, then run `npm run package`. It builds the extension and writes the archive and its extracted `package` directory to `artifacts/`, which Git ignores. On Windows, `.\scripts\publish-windows.ps1` installs the dependencies and does the same. Use the path to `artifacts/package`:
+## 📄 License
 
-```sh
-pi install "/path/to/package"
-omp plugin link "/path/to/package"
-```
-
-Open the harness and select the model under the `basalt` provider. For example, a server advertising the alias `local` appears as `basalt/local`. Set `PI_BASALT_BASE_URL` to an origin such as `http://127.0.0.1:8123` before launch to use a different local port. Give the origin without `/v1`.
-
-Registration requires an effective context of at least two tokens. When Basalt reports an output limit, registration caps it below the context size. Otherwise the client uses one quarter of the context rounded down, with a minimum of one token and a maximum of 4,096. This local request budget does not describe the server's maximum output.
-
-## 🔄 Lifecycle monitoring
-
-Basalt can start after the harness. The extension checks it again during the session, one request sequence at a time:
-
-| State                                    | Next check |
-| ---------------------------------------- | ---------- |
-| Loading or starting                      | 2 seconds  |
-| Basalt selected and reporting its state  | 3 seconds  |
-| Unavailable or inconclusive              | 10 seconds |
-| Ready while another provider is selected | 30 seconds |
-
-The `basalt` entry is added, replaced, or withdrawn only while the harness is idle. If an optional properties read fails transiently, the monitor keeps the last known model instead of replacing its runtime limits with values from the model list. A short notification reports availability changes while Basalt is selected. A notification the harness fails to show is retried at the next check.
-
-## 🎯 Selected model synchronization
-
-While a Basalt model is selected, the extension applies a changed context window, output budget, image input, reasoning controls, or model ID to it, and reports what changed. It checks Basalt once more before a submitted prompt is processed if Basalt is selected and the harness is idle. An unreachable or loading server leaves the selected model as it is, and nothing is saved to the harness settings.
-
-Reasoning controls follow what Basalt advertises. When it lists an off effort, either `none` or `off`, turning reasoning off in Pi or OMP sends that effort explicitly, because omitting `reasoning_effort` leaves the model reasoning at its default.
-
-🚧 Known limitations:
-
-- OMP's own prompt was about 15,500 tokens in testing, so it needs a larger context than that.
-- OMP print mode reports no prompt input, so only the startup discovery applies there.
-- A change made while a check is already running can be missed by the prompt that joins it. The next check applies it.
-- OMP has no model selection event, so the 3 second cadence can start up to 30 seconds after selecting Basalt, or sooner at the next input or end of turn.
-- OMP 19.8.4 started with `--no-tools` does not load the extension.
-- After `/reload` in Pi while Basalt is unavailable, a previously registered entry can remain until Basalt is ready again.
-
-## 🛡️ Active session protection
-
-In cancellable input paths, the extension can hold a submitted Basalt prompt when a reduced context cannot fit the conversation and the new text, or when a text-only model would receive an image. It uses the harness's retained conversation, including structured image parts that compaction has kept. An image in a different branch or in history replaced by a text summary carries no restriction.
-
-A held prompt leaves the conversation intact and reports the reason. Use a larger context, restore vision, remove a newly attached image for a text retry, or start a new session as appropriate. The interactive editor can recover the submitted text when its draft is empty. Attachments are not recreated or replayed.
-
-An observed context reduction remains relevant when the user later selects Basalt or switches sessions. Context protection uses the harness estimate plus a rough estimate of the new text, with space for a response. An old estimate for a different context, an unknown estimate, or unknown vision does not establish a conflict. Basalt can still reject requests when the estimates differ or the model changes after the check.
-
-Pi 1.10.0 and OMP 19.8.4 expose cancellable input for RPC prompts and their interactive input paths. The safeguard applies where the input hook runs while the harness is idle. Internal follow-ups, modes that skip this hook, and submissions already queued during generation can reach their normal harness paths.
-
-## ⚠️ Small context warning
-
-A harness sends its system prompt and tools with every request, which can exceed a small context before the conversation starts. When the selected Basalt model reports fewer than 32,000 tokens, the extension warns once for that model and context. It does not block the prompt. Restart the model with a larger context, for example with `--max-context 65536`.
-
-## 🧰 Basalt commands
-
-Use these commands inside Pi or OMP with the extension loaded.
-
-| Command           | Behavior                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/basalt status`  | Shows the configured endpoint, last discovery state, model ID, effective context, vision, reasoning efforts, default effort, reasoning mode, effort control, preserve-reasoning support, and advertised output limit. Unreported values read `unknown`. It also shows the registered Basalt model and the current selection. This command makes no HTTP request. |
-| `/basalt refresh` | Checks Basalt immediately or joins a check already in progress, then reports the result. The ordinary rules still apply when the harness is busy or another provider is selected.                                                                                                                                                                                |
-
-An unavailable or inconclusive observation labels retained values as last known. Neither command starts Basalt or sends an inference request.
-
-## ✅ Verify the package with both harnesses
-
-After building and packing, run `node scripts/smoke-provider.mjs <tarball> <pi-cli.js> <omp-executable>` with the paths to the installed harnesses. This runs both package loaders with temporary profiles and exercises the local Chat Completions route against a fixture.
+MIT.
