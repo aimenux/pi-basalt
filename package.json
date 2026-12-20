@@ -1,6 +1,6 @@
 {
   "name": "pi-basalt",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Basalt model integration for Pi and Oh My Pi",
   "license": "MIT",

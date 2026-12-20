@@ -19,7 +19,20 @@ pi-basalt is an extension for Pi and Oh My Pi (OMP) that lets them use the model
 
 ## 🚀 Installation
 
-pi-basalt is not published to a registry yet. Build it from source:
+pi-basalt is not published to a registry yet. Install it from a GitHub release or build it from source.
+
+### From a release
+
+Download `pi-basalt-<version>.tgz` from the [releases page](https://github.com/aimenux/pi-basalt/releases) and extract it into a folder you keep, for example:
+
+```sh
+mkdir -p ~/pi-basalt
+tar -xzf pi-basalt-0.0.1.tgz -C ~/pi-basalt
+```
+
+The extension is in the `package` folder (`~/pi-basalt/package` here). Install it with the commands below, using that path instead of `./artifacts/package`. Node.js is not needed.
+
+### From source
 
 ```sh
 git clone https://github.com/aimenux/pi-basalt.git
@@ -44,7 +57,7 @@ pi install ./artifacts/package
 omp plugin link ./artifacts/package
 ```
 
-The harness loads the extension from this folder. Keep the cloned repository where it is: moving or deleting it disables the extension.
+The harness loads the extension from this folder. Keep it where it is: moving or deleting it disables the extension.
 
 ## ▶️ Usage
 
@@ -141,7 +154,7 @@ If no `basalt/...` model appears:
 
 ## 🔄 Update and uninstall
 
-To update, pull the latest code, run `npm ci` and `npm run package` again, then restart the harness (or run `/reload` in Pi).
+To update, extract the new release over the same folder, or pull the latest code and run `npm ci` and `npm run package` again. Then restart the harness (or run `/reload` in Pi).
 
 To uninstall:
 
