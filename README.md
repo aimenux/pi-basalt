@@ -1,12 +1,19 @@
-# pi-basalt
+# 🪨 pi-basalt
 
-**Use your local Basalt model in Pi or Oh My Pi and keep working when the model changes.**
+[![CI](https://github.com/aimenux/pi-basalt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aimenux/pi-basalt/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/aimenux/pi-basalt?label=release)](https://github.com/aimenux/pi-basalt/releases/latest)
 
-Select `basalt/local` once. When you replace the model served under that alias, pi-basalt updates the context window, image input, and reasoning controls for the selected model. You can continue in the same session if the conversation fits the new model. If the context shrinks too far or the conversation contains images the new model cannot accept, the extension can hold the prompt before it reaches Basalt and explain how to recover.
+**Use local Basalt models in Pi and Oh My Pi. Switch models without restarting your session.**
+
+Select `basalt/local` once. When you serve a different model under the same alias, pi-basalt keeps the selected model in sync.
+
+- 🔄 **Stay in the same session.** pi-basalt updates the context window, image input, and reasoning controls as the model changes.
+- 🛡️ **Catch incompatible prompts early.** If the new context is too small or the model can no longer accept images in the conversation, pi-basalt can hold the prompt and explain how to recover.
+- 🔍 **See what changed.** Run `/basalt status` for the current model and capabilities, or `/basalt refresh` to check immediately.
 
 All you need at runtime is a local Basalt server and either [Pi](https://pi.dev/) or [Oh My Pi (OMP)](https://github.com/can1357/oh-my-pi). The tested versions are **Basalt 0.10.0**, **Pi 1.10.0**, and **OMP 19.8.4**.
 
-[Quick start](#quick-start) · [Using pi-basalt](#using-pi-basalt) · [Troubleshooting](#troubleshooting) · [Real-server tests](#real-server-tests)
+[🚀 Quick start](#quick-start) · [🧭 Usage](#using-pi-basalt) · [🛠️ Troubleshooting](#troubleshooting) · [🧪 Real-server tests](#real-server-tests)
 
 ## Quick start
 
