@@ -11,7 +11,7 @@ Select `basalt/local` once. When you serve a different model under the same alia
 - 🛡️ **Catch incompatible prompts early.** If the new context is too small or the model can no longer accept images in the conversation, pi-basalt can hold the prompt and explain how to recover.
 - 🔍 **See what changed.** Run `/basalt status` for the current model and capabilities, or `/basalt refresh` to check immediately.
 
-All you need at runtime is a local Basalt server and either [Pi](https://pi.dev/) or [Oh My Pi (OMP)](https://github.com/can1357/oh-my-pi). The tested versions are **Basalt 0.10.0**, **Pi 1.10.0**, and **OMP 19.8.4**.
+All you need at runtime is a local [Basalt](https://github.com/jesdga95/basalt) server and either [Pi](https://pi.dev/) or [Oh My Pi (OMP)](https://github.com/can1357/oh-my-pi). The tested versions are **Basalt 0.10.0**, **Pi 1.10.0**, and **OMP 19.8.4**.
 
 [🚀 Quick start](#quick-start) · [🧭 Usage](#using-pi-basalt) · [🛠️ Troubleshooting](#troubleshooting) · [🧪 Real-server tests](#real-server-tests)
 
