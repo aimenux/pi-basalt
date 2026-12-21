@@ -15,7 +15,9 @@ All you need at runtime is a local Basalt server and either [Pi](https://pi.dev/
 
 [🚀 Quick start](#quick-start) · [🧭 Usage](#using-pi-basalt) · [🛠️ Troubleshooting](#troubleshooting) · [🧪 Real-server tests](#real-server-tests)
 
-## Quick start
+<a name="quick-start"></a>
+
+## 🚀 Quick start
 
 ### 1. Install the extension
 
@@ -44,7 +46,9 @@ Open Pi or OMP, select **`basalt/local`** in the model picker, then run `/basalt
 
 You can open the harness before starting Basalt. The model typically appears within about ten seconds after Basalt finishes loading.
 
-## Using pi-basalt
+<a name="using-pi-basalt"></a>
+
+## 🧭 Using pi-basalt
 
 ### Switch models without restarting your session
 
@@ -67,7 +71,9 @@ The extension leaves server startup and shutdown to you. While Basalt is unavail
 
 The extension leaves the conversation intact when it holds a prompt. It restores the text if the editor is empty. Attachments need to be added again. Token counts are estimates, and Basalt still enforces the real limit. Protection applies when you submit while the harness is idle. Messages queued during a reply follow the harness's normal behavior.
 
-## Connection settings
+<a name="connection-settings"></a>
+
+## 🔌 Connection settings
 
 Set `PI_BASALT_BASE_URL` before starting Pi or OMP to use a different local port.
 
@@ -81,7 +87,9 @@ $env:PI_BASALT_BASE_URL = "http://127.0.0.1:8123"
 
 Use a loopback origin such as `http://localhost:8123`, `http://127.0.0.1:8123`, or `http://[::1]:8123`. Leave out `/v1`, other paths, and credentials. Restart the harness after changing the value. The extension supports one local Basalt server serving one model, with no authentication configuration.
 
-## Troubleshooting
+<a name="troubleshooting"></a>
+
+## 🛠️ Troubleshooting
 
 | Symptom                                    | Check                                                                                                                                                                                                |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -92,7 +100,9 @@ Use a loopback origin such as `http://localhost:8123`, `http://127.0.0.1:8123`, 
 
 A small window can be consumed before you type anything. In testing, OMP's system prompt alone could reach roughly 15,500 tokens, depending on the session configuration.
 
-## Real-server tests
+<a name="real-server-tests"></a>
+
+## 🧪 Real-server tests
 
 On Windows with Basalt 0.10.0 and Pi 1.10.0, each extension ran in its own session. The server changed from Qwen4 35B A3B NVFP4 to Gemma 4 26B A4B at the same address and `local` alias. The context went from **16,384 to 8,192 tokens**, image input switched off, and the server stopped advertising reasoning effort controls. We read the selected model after 33 seconds idle, then sent a text prompt.
 
@@ -110,7 +120,9 @@ With pi-basalt 0.0.1 and OMP 19.8.4, Qwen4 replied `OK` at **32,768 tokens**. Af
 
 In a separate OMP run at **16,384 → 8,192 tokens**, the same metadata updated, and pi-basalt held the next prompt because the estimated input exceeded the reduced context. The other two extensions were tested in Pi only. The requests used text. Vision and reasoning results describe the capabilities shown by each harness.
 
-## Update or uninstall
+<a name="update-or-uninstall"></a>
+
+## 🔄 Update or uninstall
 
 To update, extract the new release into the same location and restart the harness. In Pi, you can also use `/reload`. If Basalt is unavailable during reload, Pi can retain the previous entry until the server is ready again.
 
@@ -119,7 +131,9 @@ To update, extract the new release into the same location and restart the harnes
 | Pi       | Run `pi list` to find the installed path, then run `pi remove <path>`. |
 | Oh My Pi | Run `omp plugin uninstall pi-basalt`.                                  |
 
-## Build from source
+<a name="build-from-source"></a>
+
+## 📦 Build from source
 
 Use [Node.js](https://nodejs.org/) 22.19 or later on a supported release line and npm.
 
@@ -166,6 +180,8 @@ The registered output budget stays below the context size. Without a server-repo
 
 </details>
 
-## License
+<a name="license"></a>
+
+## 📄 License
 
 [MIT](LICENSE).
