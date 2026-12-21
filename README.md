@@ -133,6 +133,24 @@ The token count is an estimate. Basalt can still refuse a request the estimate a
 
 The harness sends its system prompt and tools with every request, which can fill a small context before the conversation starts. When the selected Basalt model has fewer than 32,000 tokens, the extension warns you once per session for that model and context size. The warning appears again in a new session or when the context size changes. The prompt is still sent. Restart the model with a larger context, for example with `--max-context 65536`.
 
+## 🔬 Real-server comparison
+
+The table records a Windows test with Basalt 0.10.0 and Pi 1.10.0. Each extension ran in its own Pi session, which stayed open while Basalt changed from Qwen4 35B A3B NVFP4 to Gemma 4 26B A4B. Both served the same `local` alias at the same address. Basalt's effective context dropped from 16,384 to 8,192 tokens, image input switched off, and reasoning effort controls were no longer advertised. The first state was read after 33 seconds idle, before the next text prompt.
+
+| Extension tested                                                                            | Selected model after the swap                                   | Next prompt and manual refresh                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pi-basalt 0.0.1                                                                             | Already showed 8,192 tokens, text only, and reasoning disabled. | Gemma replied successfully without a rescan or model reselection.                                                                                                                                                                              |
+| [@maheidem/model-discovery](https://www.npmjs.com/package/@maheidem/model-discovery) 0.19.0 | Still showed 16,384 tokens, image input, and reasoning enabled. | Basalt rejected the next prompt because the requested output exceeded the new context. `/discover source rescan basalt-test` corrected the selected model's context, vision, and reasoning, but Pi still reported a 16,384-token output limit. |
+| [pi-local-server](https://www.npmjs.com/package/pi-local-server) 0.2.3                      | Still showed 16,384 tokens, image input, and reasoning enabled. | The next prompt succeeded. The selected model then showed 8,192 tokens and text only. Reasoning remained enabled in Pi although Basalt offered only `none`.                                                                                    |
+
+**Conclusion.** For BasaltStudio users who switch models behind a stable `basalt/local` alias in Pi or Oh My Pi, pi-basalt is the best fit of the three tested. It updated the selected model's context, vision, and reasoning automatically in both harnesses. In OMP, it let a compatible prompt continue in the same session and held a prompt when the reduced context could no longer fit it. `pi-local-server` was the closest alternative in Pi, updating context and vision on the next prompt while leaving reasoning enabled. `@maheidem/model-discovery` required a manual rescan in this test. Both alternatives are useful when the goal is to discover models across several servers.
+
+### Same-session Oh My Pi test
+
+With pi-basalt 0.0.1 and OMP 19.8.4, Qwen4 first replied `OK` with a 32,768-token context. After Basalt switched to Gemma 4 with a 16,384-token context under the same `basalt/local` selection, OMP showed the smaller context, text-only input, and reasoning disabled before the next prompt. Gemma then replied `YES` in the same OMP session without a rescan or model reselection.
+
+In a separate OMP run at 16,384 → 8,192 tokens, the same metadata updated, and pi-basalt held the next prompt because the estimated input exceeded the reduced context. The other two extensions were tested in Pi only. Vision and reasoning results describe the capabilities shown by the harness. The requests used text.
+
 ## 🩺 Troubleshooting
 
 If no `basalt/...` model appears:
